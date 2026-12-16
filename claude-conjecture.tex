@@ -1,0 +1,258 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz-cd}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=accent]{hyperref}
+
+\definecolor{accent}{HTML}{1F6FB2}
+
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\Store}{\mathsf{Store}}
+\newcommand{\State}{\mathsf{State}}
+\newcommand{\extract}{\varepsilon}
+\newcommand{\extend}{\mathrm{extend}}
+\newcommand{\C}{\mathrm{C}}
+\newcommand{\Hcoh}{\mathrm{H}}
+\newcommand{\dd}{\mathrm{d}}
+
+\title{\textbf{The Comonadic-Test Conjecture}\\[2pt]
+\large When a trace-swept test is irreducible: a cochain-degree obstruction,
+and its topological strengthening}
+\author{\texttt{harness-worker-orchestration/comonadic-conjecture}}
+\date{16 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent A test of a deterministic simulation either reads one state or relates
+a state to its neighbour. We make this precise: the two kinds are the degree-$0$
+and degree-$1$ parts of the \emph{cochain complex of the trace}, and the
+difference operator that turns a per-state quantity into a per-step change is
+exactly the comonadic $\extend$ of the $\Store$ comonad. From this we read off
+why a pointwise (\texttt{map}) test \emph{structurally cannot} express a
+conservation law --- it lives in the wrong cochain degree --- and hence when a
+trace-swept ($\extend$) test is irreducible. The claim is an \emph{illegal move}
+in the sense of experimental mathematics: asserted on the strength of five worked
+systems and one deliberate attempt to falsify it, before a general theorem
+exists. The falsification attempt succeeded in part, and sharpened the statement:
+the robust core is a cochain-\emph{degree} obstruction independent of topology;
+nontrivial $\Hcoh^1$ of the trace (a spatial torus, a temporal or replication
+loop) is a \emph{sufficient} condition for the strongest form, where the defect
+is a holonomy class invisible even to edge-local operator checks.
+\end{abstract}
+
+\section{The two test shapes are two cochain degrees}
+
+Fix a deterministic run of a simulation: a finite sequence of states
+$W_0 \to W_1 \to \dots \to W_T$, each obtained from the last by one operation.
+The sequence is a point of the $\Store$ comonad
+$\Store\,S\,A = (S \to A)\times S$ at $S=\{0,\dots,T\}$: a readout ``the state at
+index $t$'' together with a focus. Determinism is the load-bearing hypothesis
+--- it is what makes the readout a \emph{function}, hence what makes $\Store$ a
+lawful comonad over it; a nondeterministic run (an LLM-agent trace) admits no
+such comonad at all.
+
+A \emph{test} is a co-Kleisli arrow $k : \Store\,S\,A \to G$ into a verdict
+object, which for conservation questions we take to be an abelian group $G$
+(the reals for mass or net worth, the integers for a count). Write $\extract$
+for the counit (read at the focus) and $\extend$ for cobind.
+
+\begin{definition}
+A test $k$ is \emph{pointwise} if it factors through the counit,
+$k = f\circ\extract$ for some $f:A\to G$: it sees only the focused state. It is
+\emph{transitional} if it genuinely reads the neighbourhood --- $k(w)$ depends on
+$w$ at $\mathrm{pos}$ \emph{and} at $\mathrm{pos}\pm 1$.
+\end{definition}
+
+The trace is a $1$-dimensional complex (a path graph): vertices are states,
+edges are transitions. Its cochain groups with coefficients in $G$ are
+\[
+  \C^0 = \{\,\text{functions on states}\,\}, \qquad
+  \C^1 = \{\,\text{functions on transitions}\,\},
+\]
+with coboundary $\dd : \C^0 \to \C^1$,
+\[
+  (\dd Q)(t \to t{+}1) \;=\; Q(W_{t+1}) - Q(W_t).
+\]
+
+\begin{proposition}[Dictionary]
+A pointwise test is an element of\/ $\C^0$ pushed through the readout. A
+transitional test of conservation type is an element of\/ $\C^1$. The coboundary
+$\dd$ is exactly the comonadic $\extend$ of the backward-difference kernel:
+\[
+  \dd Q \;=\; \extend\big(w \mapsto Q(\extract\,w) - Q(\mathrm{peek}(\mathrm{pos}{-}1,\,w))\big).
+\]
+\end{proposition}
+
+\noindent In one line: \texttt{map} is $\C^0$; $\extend$ is $\dd:\C^0\to\C^1$.
+The ``$\texttt{map}$ cannot compute a slope'' observation of the sweep harness is
+the statement that a $1$-cochain is not a $0$-cochain.
+
+\section{Conservation is exactness; a bug is a defect cochain}
+
+A conservation law has the shape
+\begin{equation}\label{eq:cons}
+  Q(W_{t+1}) - Q(W_t) \;=\; \varphi(t)
+  \qquad\text{for all } t,
+\end{equation}
+where $Q\in\C^0$ is a cross-cutting quantity (total mass, public net worth,
+system count) and $\varphi\in\C^1$ is the \emph{intended} per-step flux (zero for
+a closed step; a known source such as interest or an increment otherwise).
+Equation~\eqref{eq:cons} says $\varphi = \dd Q$: the flux is \emph{exact}. A
+faulty implementation produces a \emph{defect}
+\[
+  \delta \;=\; \dd Q - \varphi \;\in\; \C^1,
+\]
+which ought to vanish. The central observation is a matter of cochain degree:
+
+\begin{proposition}[Degree obstruction]\label{prop:degree}
+$\delta$ is a $1$-cochain. No pointwise test can evaluate it, because a pointwise
+test is a function of a single state and $\delta$ is a function of an edge. Hence
+no $\texttt{map}$-shaped suite can express the conservation
+law~\eqref{eq:cons}; only a transitional $(\extend)$ test can.
+\end{proposition}
+
+This is independent of the topology of the trace, of the sim's domain, and of
+how loosely the states are constrained. It is the robust core.
+
+\section{The conjecture}
+
+\begin{conjecture}[Comonadic-Test Conjecture]\label{conj:main}
+Let a deterministic simulation carry a conservation invariant~\eqref{eq:cons}
+for a cross-cutting quantity $Q$. Then:
+\begin{enumerate}
+\item \textup{(Irreducibility.)} A trace-swept $\extend$ test is the unique test
+  family that can verify the invariant, \emph{unless} the defect $\delta$ is
+  pinned edge-locally --- either because the step operation reifies its own delta
+  and gates it \textup{(mechanism 1)}, or because an algebraic law on the step
+  operator fixes each edge's value \textup{(mechanism 2)}. In those two cases a
+  pointwise operator-law test suffices and the sweep is redundant.
+\item \textup{(Accidental pointwise capture.)} A $\texttt{map}$ suite can catch a
+  particular faulty run only when $\delta$ drives the state out of the
+  pointwise-valid region \textup{(a dynamical contingency, e.g.\ blow-up)}, never
+  by design. A defect that leaves the state valid \textup{(e.g.\ decay)} is
+  pointwise-invisible.
+\item \textup{(Topological strengthening.)} If the trace complex --- spatial or
+  temporal --- has $\Hcoh^1 \neq 0$, then $\delta$ can be a nonzero cohomology
+  class, invisible even to edge-local operator checks. This is the strongest
+  thick case: the defect is a \emph{holonomy}, detectable only by integrating
+  around the cycle, i.e.\ by the sweep.
+\end{enumerate}
+\end{conjecture}
+
+Part~(1) is Proposition~\ref{prop:degree} plus the empirical observation that the
+only escapes are the two edge-local discharges. Part~(2) is forced by the
+falsification experiment of \S\ref{sec:evidence}. Part~(3) is the content that
+makes two of the five systems \emph{strongly} thick.
+
+\section{Evidence: five systems, and one attempt to kill it}\label{sec:evidence}
+
+Each row is a conservation invariant, the mechanism (if any) that discharges it
+edge-locally, and the resulting gap between the $\extend$ layer and the
+$\texttt{map}$ layer. All are running code in this repository and its siblings.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{3.1cm}p{3.4cm}p{3.0cm}p{3.4cm}@{}}
+\toprule
+system / invariant & discharged by & $\Hcoh^1$ of trace & gap \\
+\midrule
+\texttt{treasury}: debits $=$ credits & mechanism 1 (gated, reified delta) & --- & $0$ \\
+\texttt{starship}: fog monotone; power $\le 100$ & mechanism 2 (semilattice) / gate & --- & $\approx 0$ \\
+\texttt{economy}: $\Delta(\text{net worth}) = -\text{interest}$ & neither; but tight ledger blows up most leaks & $0$ (linear) & positive, thin-but-sharp \\
+reaction--diffusion: $\sum\text{mass}$ conserved & neither & $\neq 0$ \textbf{(spatial torus)} & \textbf{thick} \\
+CRDT: $\Delta(\text{sys.\ value}) = \#\text{increments}$ & neither & $\neq 0$ \textbf{(merge loop)} & \textbf{thick} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Reaction--diffusion (Stokes).} The Gray--Scott diffusion core is a
+$5$-point Laplacian on a periodic grid --- a torus. Discrete Stokes gives
+$\sum_{\text{cells}} \mathrm{div} = \oint_{\partial}\text{flux}$, and $\partial=
+\varnothing$ on a torus, so mass is conserved exactly ($6.2\times10^{-15}$
+relative). The common bug --- forgetting the toroidal wrap, zero-padding instead
+--- \emph{creates a boundary}, so $\oint_\partial \neq 0$ and mass leaks
+($44.8\%$ over $300$ steps). Every frame stays a valid field in $[0,1]$: the
+$\texttt{map}$ layer is blind; only the $\extend$ sweep sees it. The defect is a
+relative-$\Hcoh^1$ boundary class.
+
+\paragraph{CRDT (monodromy).} A replication history with divergence and
+re-merge is a graph with a $1$-cycle. A na\"\i ve counter (a single integer,
+$\mathrm{merge}=\max$) is a \emph{valid} semilattice --- idempotent, commutative,
+associative, monotone, so mechanism~2 discharges \emph{convergence} and the
+replicas agree --- yet it loses concurrent increments: converged value $2$ after
+$6$ increments. The loss is the \emph{monodromy} around the merge loop: a nonzero
+$\Hcoh^1$ class. Operator-law tests and pointwise tests both pass; only the
+$\extend$ sweep of $\Delta(\text{system value})$ sees it. This is exactly why
+real G-counters keep a per-replica entry. The same system is \emph{thin} for
+convergence and \emph{thick} for count fidelity: thin-vs-thick is a property of
+the \emph{(invariant, system)} pair, not of the system.
+
+\paragraph{The falsification that sharpened it.} The first form of the conjecture
+read ``thick $\iff$ nontrivial topology''. It is false. Run the reaction--diffusion
+solver \emph{on the torus} (topology untouched) but with a non-conservative
+stencil (centre weight $3.9$ or $4.1$ instead of $4$):
+\begin{center}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+centre weight & mass change & pointwise-valid throughout? \\
+\midrule
+$4.0$ (correct) & $0.0\%$ & yes \\
+$3.9$ (grows) & $+37924\%$ & \textbf{no} --- blows up at step $32$ \\
+$4.1$ (decays) & $-99.8\%$ & \textbf{yes} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The $4.1$ case is a thick gap with \emph{trivial} topology: a $99.8\%$ mass loss
+that keeps every frame valid, caught only by $\extend$. So topology is not
+necessary for thickness. What is robust is Proposition~\ref{prop:degree}: the
+defect lives in $\C^1$ regardless, and whether $\texttt{map}$ \emph{accidentally}
+catches it depends only on whether the dynamics stay in the valid region --- grow
+($3.9$, caught) or decay ($4.1$, missed). This is Conjecture~\ref{conj:main}(2),
+and it is why the statement leads with degree and treats topology as a
+strengthening.
+
+\section{The open theorem}
+
+The conjecture asserts a correspondence it does not prove. The clean target:
+
+\begin{quote}
+Let $\mathcal{T}$ be the cochain complex of a deterministic trace (temporal), or
+of the product of the trace with the simulation domain (spatio-temporal), with
+coefficients in the conservation group $G$. Then the invariants expressible by a
+pointwise $(\texttt{map})$ suite are exactly those representable in $\Hcoh^0$, and
+the conservation invariants requiring a trace-swept $(\extend)$ suite are exactly
+those whose defect is a nontrivial class in $\Hcoh^1(\mathcal{T};G)$ \emph{not} in
+the image of the edge-local section furnished by mechanism~1 or~2.
+\end{quote}
+
+\noindent Three pieces are missing. (i) A precise category in which ``test
+family'' is a functor and ``$\texttt{map}$ vs $\extend$'' is the induced map on
+$\Hcoh^0 \to \Hcoh^1$. The $\State \dashv \Store$ adjunction
+$(-\times S)\dashv(S\to -)$ is presumably where it lives: the simulation is the
+monad, the test harness the comonad, and conservation is the failure of a certain
+square to commute. (ii) A statement of mechanism~1 and~2 as a \emph{splitting} of
+$\dd$ --- an edge-local section $s:\C^1\to\C^0$-data trivialising the defect ---
+so that ``discharged'' means ``$\delta\in\mathrm{im}\,s$''. (iii) The role of the
+pointwise-valid region: part~(2) says $\texttt{map}$-visibility is detection of
+$\delta$ \emph{after push-forward into a $\C^0$ predicate}, a secondary and
+contingent map. A full theorem would make (iii) a statement about when the
+coboundary's image meets the complement of the valid region.
+
+A sharp next probe, in the falsify-first discipline: a system with a genuine
+\emph{temporal} state-space loop (a round trip that should conserve $Q$) and a
+realistic hysteresis bug. The conjecture predicts a thick gap via temporal
+monodromy with no spatial structure --- the CRDT merge loop is one instance;
+an independent one would be strong corroboration, and a loop-conserving $Q$ with
+$\Hcoh^1\neq 0$ that came out \emph{thin} would break part~(3).
+
+\end{document}
